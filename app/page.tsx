@@ -1,93 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
-import AgenteSintomas from '@/app/components/AgenteSintomas';
-import AgenteHistorial from '@/app/components/AgenteHistorial';
-import AgenteRecursos from '@/app/components/AgenteRecursos';
-import AgenteCoordinador from '@/app/components/AgenteCoordinador';
-import {
-  SignosVitales,
-  AntecedentePaciente,
-  RecursosHospital,
-  ReporteAgenteCoordinador,
-} from '@/app/types';
-import {
-  calcularPuntuacionSintomas,
-  calcularAjusteHistorial,
-  evaluarRecursos,
-  calcularNivelTriaje,
-  generarResultadoTriaje,
-} from '@/app/utils/triaje';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  const [signosVitales, setSignosVitales] = useState<SignosVitales | null>(null);
-  const [historial, setHistorial] = useState<AntecedentePaciente | null>(null);
-  const [recursos, setRecursos] = useState<RecursosHospital | null>(null);
-  const [reporteCoordinador, setReporteCoordinador] =
-    useState<ReporteAgenteCoordinador | null>(null);
-  const [showAgents, setShowAgents] = useState(false);
+  const router = useRouter();
 
-  // Procesar triaje cuando cambian los datos
-  useEffect(() => {
-    if (signosVitales && historial && recursos) {
-      procesarTriaje();
-    }
-  }, [signosVitales, historial, recursos]);
-
-  const procesarTriaje = () => {
-    const inicio = performance.now();
-
-    // Agente 1: Síntomas
-    const { puntuacion: puntuacionSintomas, factores: factoresPreocupantes } =
-      calcularPuntuacionSintomas(signosVitales!);
-
-    // Agente 2: Historial
-    const { ajuste: ajusteHistorial, riesgos: riesgosIdentificados } =
-      calcularAjusteHistorial(historial!, signosVitales!);
-
-    // Agente 3: Recursos
-    const nivelPreliminari = calcularNivelTriaje(puntuacionSintomas, ajusteHistorial, 0);
-    const { disponible, ajuste: ajusteRecursos, alertas } = evaluarRecursos(
-      recursos!,
-      nivelPreliminari
-    );
-
-    // Agente 4: Coordinador
-    const nivelFinal = calcularNivelTriaje(
-      puntuacionSintomas,
-      ajusteHistorial,
-      ajusteRecursos
-    );
-    const clasificacionFinal = generarResultadoTriaje(nivelFinal, puntuacionSintomas, ajusteHistorial, {
-      disponible,
-      alertas,
-    });
-
-    const fin = performance.now();
-
-    const reporte: ReporteAgenteCoordinador = {
-      clasificacionFinal,
-      confianza: 0.85 + (Math.random() * 0.15),
-      procesamiento: {
-        tiempoMs: Math.round(fin - inicio),
-        agentesConsultados: [
-          'Agente de Síntomas',
-          'Agente de Historial',
-          'Agente de Recursos',
-        ],
-      },
-    };
-
-    setReporteCoordinador(reporte);
-  };
-
-  const resetear = () => {
-    setSignosVitales(null);
-    setHistorial(null);
-    setRecursos(null);
-    setReporteCoordinador(null);
-    setShowAgents(false);
+  const handleIniciarTriaje = () => {
+    router.push('/triaje');
   };
 
   return (
@@ -100,7 +20,7 @@ export default function Home() {
           <a href="#about" className="text-gray-600 hover:text-blue-600 font-medium">About</a>
           <a href="#contact" className="text-gray-600 hover:text-blue-600 font-medium">Contact</a>
           <button
-            onClick={() => setShowAgents(true)}
+            onClick={handleIniciarTriaje}
             className="bg-blue-600 text-white px-6 py-2 rounded-full hover:bg-blue-700 font-medium"
           >
             Iniciar Triaje
@@ -123,7 +43,7 @@ export default function Home() {
           </p>
           <div className="flex gap-4">
             <button
-              onClick={() => setShowAgents(true)}
+              onClick={handleIniciarTriaje}
               className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-bold text-lg transition-colors"
             >
               Comenzar
@@ -230,8 +150,8 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Levels Section */}
-          <section id="about" className="px-8 py-20">
+      {/* Levels Section */}
+      <section id="about" className="px-8 py-20">
             <div className="max-w-7xl mx-auto">
               <div className="text-center mb-16">
                 <div className="inline-block bg-blue-100 text-blue-600 px-4 py-2 rounded-full text-sm font-bold mb-4">
@@ -282,65 +202,21 @@ export default function Home() {
             </div>
           </section>
 
-          {/* CTA Section */}
-          <section id="contact" className="bg-gradient-to-r from-blue-600 to-blue-800 px-8 py-20 text-white">
+      {/* CTA Section */}
+      <section id="contact" className="bg-gradient-to-r from-blue-600 to-blue-800 px-8 py-20 text-white">
             <div className="max-w-4xl mx-auto text-center">
               <h2 className="text-4xl font-bold mb-6">¿Listo para mejorar tu triaje clínico?</h2>
               <p className="text-xl mb-8 opacity-90">
                 ClinAgent proporciona clasificaciones precisas y justificadas para una atención urgente más eficiente.
               </p>
               <button
-                onClick={() => setShowAgents(true)}
+                onClick={handleIniciarTriaje}
                 className="bg-white text-blue-600 px-8 py-4 rounded-lg hover:bg-gray-100 font-bold text-lg transition-colors"
               >
                 Iniciar Triaje Ahora
               </button>
             </div>
           </section>
-        </>
-      )}
-
-      {/* Agents Section */}
-      {showAgents && (
-        <section className="px-8 py-12 bg-gray-50 min-h-screen">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex justify-between items-center mb-12">
-              <div>
-                <h2 className="text-4xl font-bold text-gray-900">Sistema de Triaje</h2>
-                <p className="text-gray-600 mt-2">Ingresa los datos del paciente para obtener la clasificación</p>
-              </div>
-              <button
-                onClick={resetear}
-                className="bg-white text-gray-700 px-6 py-3 rounded-lg border border-gray-300 hover:border-blue-600 font-bold transition-colors"
-              >
-                ← Volver
-              </button>
-            </div>
-
-            {/* Grid de Agentes */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              <div>
-                <AgenteSintomas
-                  signosVitales={signosVitales}
-                  onSignosVitalesChange={setSignosVitales}
-                />
-              </div>
-              <div>
-                <AgenteHistorial historial={historial} onHistorialChange={setHistorial} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div>
-                <AgenteRecursos recursos={recursos} onRecursosChange={setRecursos} />
-              </div>
-              <div>
-                <AgenteCoordinador reporteCoordinador={reporteCoordinador} />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Footer */}
       <footer className="bg-gray-900 text-gray-300 px-8 py-12">
